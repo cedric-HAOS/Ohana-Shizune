@@ -2,6 +2,10 @@
 
 ## Non publié
 
+## [0.7.0] — 2026-12-13 — Mise à jour d'INFRA-01
+
+- Mise à jour d'INFRA-01 : le bouton « Redémarrer INFRA-01 » apparaît quand un redémarrage est requis. Il passe par une confirmation qui prévient que le redémarrage est immédiat, puis l'état est suivi 5 minutes. Le texte « Ohana ne redémarre jamais INFRA-01 » est remplacé : Ohana ne redémarre qu'à votre demande. Nécessite l'Agent, la Vision et l'Installer à jour.
+
 ## [0.6.0] — 2026-11-15 — Service worker
 
 - Service worker : le cache s'appelait encore `shizune-pwa-0.5.0` alors que la 0.5.1 est publiée. Servie en HTTPS, une PWA installée aurait gardé l'ancien `app.js` après une mise à jour (sans effet en HTTP, où le service worker n'est pas enregistré). Le nom suit maintenant la version : l'outil de release le met à jour et un test le compare à `version.json`.
