@@ -64,9 +64,16 @@ des assistants. La liste des paquets reste dans Vision.
 - Pendant une opération, les boutons disparaissent et l'état est relu toutes les
   5 secondes.
 
+- « Redémarrer INFRA-01 » n'apparaît que lorsque le système indique qu'un
+  redémarrage est requis et que l'assistant de redémarrage de l'Installer est
+  présent. Il demande une confirmation qui prévient que le redémarrage est
+  immédiat ; l'état est ensuite suivi pendant 5 minutes, l'Agent étant
+  injoignable le temps du redémarrage.
+
 Shizune n'envoie aucun paramètre : l'Agent applique les mêmes refus que depuis
-Vision et confie le travail aux assistants root de l'Installer. INFRA-01 n'est
-jamais redémarré. Nécessite un Agent et une Vision qui publient
+Vision (dont le refus d'un redémarrage non requis) et confie le travail aux
+assistants root de l'Installer. INFRA-01 ne redémarre que sur cette demande
+confirmée, jamais de lui-même. Nécessite un Agent et une Vision qui publient
 `/api/shizune/system/updates` ; sans eux, l'écran dit que la lecture est
 impossible et le reste de Shizune fonctionne.
 

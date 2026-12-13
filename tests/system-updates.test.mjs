@@ -38,7 +38,7 @@ test('pending updates offer the check and the upgrade', () => {
 test('the upgrade asks for a confirmation that says what it does', () => {
   const html = render(pending, {confirming: true});
   assert.ok(html.includes('Installer 5 mises à jour sur INFRA-01 ?'));
-  assert.ok(html.includes('INFRA-01 n’est jamais redémarré'));
+  assert.ok(html.includes('La mise à jour ne redémarre pas INFRA-01'));
   assert.ok(html.includes('data-action="system-apply"'));
   assert.ok(html.includes('data-action="system-cancel"'));
   assert.ok(!html.includes('data-action="system-refresh"'));
@@ -66,7 +66,7 @@ test('a failed upgrade and a required reboot are said plainly', () => {
   const html = render({...pending, status: 'reboot_required', reboot_required: true, kernel_pending: true,
     helper: {installed: true, refresh: {state: 'never'}, upgrade: {state: 'failed', finished_at: '2026-11-10T10:05:00+01:00'}}});
   assert.ok(html.includes('Installation des mises à jour : en échec le'));
-  assert.ok(html.includes('Ohana ne redémarre jamais INFRA-01'));
+  assert.ok(html.includes('l’assistant de redémarrage n’est pas installé'));
   assert.ok(html.includes('Un nouveau noyau sera installé'));
 });
 
@@ -87,4 +87,38 @@ test('reading and failure states are explicit, and text is escaped', () => {
   const kept = render({...pending, message: '<b>x</b>'}, {error: 'délai dépassé'});
   assert.ok(kept.includes('&lt;b&gt;x&lt;/b&gt;'));
   assert.ok(kept.includes('Dernière lecture impossible : délai dépassé'));
+});
+
+const restartable = {...pending, status: 'reboot_required', reboot_required: true, pending_count: 0, security_count: 0,
+  helper: {...idle, reboot_installed: true, reboot: {state: 'never'}}};
+
+test('a required reboot offers a button that only asks for confirmation', () => {
+  const html = render(restartable);
+  assert.ok(html.includes('Ohana ne redémarre INFRA-01 que sur votre demande'));
+  assert.ok(html.includes('data-action="system-reboot-confirm"'));
+  assert.ok(!html.includes('data-action="system-reboot"'), 'no restart without confirmation');
+});
+
+test('the restart confirmation says what it does and is the only way to restart', () => {
+  const html = render(restartable, {confirming: 'reboot'});
+  assert.ok(html.includes('Redémarrer INFRA-01 maintenant ?'));
+  assert.ok(html.includes('immédiat'));
+  assert.ok(html.includes('data-action="system-reboot"'));
+  assert.ok(html.includes('data-action="system-cancel"'));
+  assert.ok(!html.includes('data-action="system-apply"'));
+});
+
+test('no restart is offered when none is required, while busy, or without its helper', () => {
+  assert.ok(!render({...restartable, reboot_required: false, status: 'up_to_date'}).includes('system-reboot'));
+  const busy = render({...restartable, helper: {...restartable.helper, upgrade: {state: 'running', started_at: '2026-11-10T10:00:00+01:00'}}});
+  assert.ok(!busy.includes('system-reboot'));
+  const without = render({...restartable, helper: {...idle, reboot_installed: false}});
+  assert.ok(!without.includes('system-reboot'));
+  assert.ok(without.includes('l’assistant de redémarrage n’est pas installé'));
+});
+
+test('a running restart replaces the buttons by its progress', () => {
+  const html = render({...restartable, helper: {...restartable.helper, reboot: {state: 'running', started_at: '2026-11-10T10:00:00+01:00'}}});
+  assert.ok(html.includes('Redémarrage d’INFRA-01 en cours depuis'));
+  assert.ok(!html.includes('system-reboot'));
 });

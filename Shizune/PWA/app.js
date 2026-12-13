@@ -225,11 +225,11 @@ const preventiveCard = preventive => {
 
 // INFRA-01 system updates: the Agent's verdict and the two requests it accepts.
 const SYSTEM_MARK = { up_to_date: 'ok', updates_available: 'watch', security_updates: 'attention', reboot_required: 'attention', stale_lists: 'unknown' };
-const HELPER_LABEL = { refresh: 'Actualisation des listes', upgrade: 'Installation des mises à jour' };
+const HELPER_LABEL = { refresh: 'Actualisation des listes', upgrade: 'Installation des mises à jour', reboot: 'Redémarrage d’INFRA-01' };
 
-const systemRunning = system => ['refresh', 'upgrade'].some(action => system?.helper?.[action]?.state === 'running');
+const systemRunning = system => ['refresh', 'upgrade', 'reboot'].some(action => system?.helper?.[action]?.state === 'running');
 
-const helperLines = helper => ['refresh', 'upgrade'].map(action => {
+const helperLines = helper => ['refresh', 'upgrade', 'reboot'].map(action => {
   const run = helper?.[action];
   const at = value => formatDate(value).replace(/,?\s+/, ' à ');
   if (run?.state === 'running') return `<p class="block-sub">${HELPER_LABEL[action]} en cours depuis ${at(run.started_at)}…</p>`;
@@ -242,9 +242,11 @@ const systemActions = (system, confirming) => {
   if (system.helper?.installed !== true) return '<p class="hint">Les assistants de mise à jour ne sont pas installés sur INFRA-01 : la mise à jour ne peut pas être lancée d’ici.</p>';
   if (systemRunning(system)) return '<p class="hint">Une opération est en cours : l’état se met à jour tout seul.</p>';
   const count = countLabel(system.pending_count ?? 0, 'mise à jour', 'mises à jour');
-  if (confirming) return `<p><strong>Installer ${count} sur INFRA-01 ?</strong></p><p class="hint">Les paquets déjà installés sont mis à jour. INFRA-01 n’est jamais redémarré.</p><div class="actions"><button class="blue" data-action="system-apply">Confirmer</button><button data-action="system-cancel">Annuler</button></div>`;
+  if (confirming === 'reboot') return '<p><strong>Redémarrer INFRA-01 maintenant ?</strong></p><p class="hint">Le redémarrage est immédiat : l’Agent et les services d’INFRA-01 sont interrompus quelques minutes, Shizune ne pourra pas lire l’état pendant ce temps.</p><div class="actions"><button class="blue" data-action="system-reboot">Redémarrer</button><button data-action="system-cancel">Annuler</button></div>';
+  if (confirming) return `<p><strong>Installer ${count} sur INFRA-01 ?</strong></p><p class="hint">Les paquets déjà installés sont mis à jour. La mise à jour ne redémarre pas INFRA-01.</p><div class="actions"><button class="blue" data-action="system-apply">Confirmer</button><button data-action="system-cancel">Annuler</button></div>`;
   const canApply = (system.pending_count ?? 0) > 0 && !system.lists_stale;
-  return `<div class="actions"><button data-action="system-refresh">Vérifier maintenant</button>${canApply ? '<button class="blue" data-action="system-confirm">Mettre à jour</button>' : ''}</div>${system.lists_stale ? '<p class="hint">Les listes sont périmées : vérifier d’abord, la mise à jour sera proposée ensuite.</p>' : ''}`;
+  const canReboot = system.reboot_required === true && system.helper.reboot_installed === true;
+  return `<div class="actions"><button data-action="system-refresh">Vérifier maintenant</button>${canApply ? '<button class="blue" data-action="system-confirm">Mettre à jour</button>' : ''}${canReboot ? '<button class="blue" data-action="system-reboot-confirm">Redémarrer INFRA-01</button>' : ''}</div>${system.lists_stale ? '<p class="hint">Les listes sont périmées : vérifier d’abord, la mise à jour sera proposée ensuite.</p>' : ''}`;
 };
 
 const systemCard = (system, {error = null, confirming = false} = {}) => {
@@ -253,8 +255,10 @@ const systemCard = (system, {error = null, confirming = false} = {}) => {
   const details = [];
   if (system.pending_count) details.push(`${countLabel(system.pending_count, 'paquet', 'paquets')} en attente, dont ${system.security_count ?? 0} de sécurité`);
   details.push(system.lists_refreshed_at ? `Listes de paquets actualisées ${ageLabel(system.lists_refreshed_at)}` : 'Listes de paquets jamais actualisées');
-  if (system.kernel_pending) details.push('Un nouveau noyau sera installé : il demandera un redémarrage manuel');
-  if (system.reboot_required) details.push('Redémarrage requis : à faire à la main, Ohana ne redémarre jamais INFRA-01');
+  if (system.kernel_pending) details.push('Un nouveau noyau sera installé : il demandera un redémarrage');
+  if (system.reboot_required) details.push(system.helper?.reboot_installed === true
+    ? 'Redémarrage requis : Ohana ne redémarre INFRA-01 que sur votre demande'
+    : 'Redémarrage requis : à faire à la main, l’assistant de redémarrage n’est pas installé sur INFRA-01');
   return `${back}<section class="section"><div class="block-title"><h2>Mise à jour d’INFRA-01</h2>${system.read_at ? `<small>${ageLabel(system.read_at)}</small>` : ''}</div>
     <div class="log-row">${mark(SYSTEM_MARK[system.status] ?? 'unknown')}<span class="tx"><strong>${escapeHtml(system.message ?? 'État inconnu')}</strong>${details.map(line => `<small>${escapeHtml(line)}</small>`).join('')}</span></div>
     ${helperLines(system.helper)}${error ? `<p class="block-sub urgent">Dernière lecture impossible : ${escapeHtml(error)}</p>` : ''}
@@ -389,14 +393,16 @@ const requestSystem = async (button, action) => {
   try {
     const result = await apiRequest(`/system/updates/${action}`, {method: 'POST', body: {}});
     state.notice = result.busy ? 'Une opération est déjà en cours sur INFRA-01.'
-      : action === 'apply' ? 'Mise à jour demandée. L’avancement s’affiche ici.' : 'Vérification demandée. L’état sera relu dans un instant.';
+      : action === 'apply' ? 'Mise à jour demandée. L’avancement s’affiche ici.'
+        : action === 'reboot' ? 'Redémarrage demandé. INFRA-01 sera indisponible quelques minutes.'
+          : 'Vérification demandée. L’état sera relu dans un instant.';
   } catch (error) {
     state.notice = `Demande refusée : ${error.message}`;
   } finally {
     state.busy = false;
   }
   // Follow the request for a minute even before the helper reports running.
-  state.systemFollowUntil = Date.now() + 60000;
+  state.systemFollowUntil = Date.now() + (action === 'reboot' ? 300000 : 60000);
   render();
 };
 
@@ -474,11 +480,14 @@ document.querySelector('#app').addEventListener('click', async event => {
     render();
     await loadSystem();
   }
-  else if (['system-confirm', 'system-cancel'].includes(button.dataset.action)) {
-    state.systemConfirm = button.dataset.action === 'system-confirm'; state.notice = null; render();
+  else if (['system-confirm', 'system-reboot-confirm', 'system-cancel'].includes(button.dataset.action)) {
+    state.systemConfirm = button.dataset.action === 'system-confirm' ? 'apply'
+      : button.dataset.action === 'system-reboot-confirm' ? 'reboot' : false;
+    state.notice = null; render();
   }
   else if (button.dataset.action === 'system-refresh') await requestSystem(button, 'refresh');
   else if (button.dataset.action === 'system-apply') await requestSystem(button, 'apply');
+  else if (button.dataset.action === 'system-reboot') await requestSystem(button, 'reboot');
   else if (button.dataset.action === 'diagnose') {
     state.busy = true;
     button.disabled = true;
@@ -523,7 +532,7 @@ void initialize();
 setInterval(() => {
   if (state.token && !document.hidden && !state.loading && !state.busy && state.view !== 'profile') void refresh({quiet: true});
 }, 30000);
-// While a helper runs, and for a minute after a request, follow it more closely.
+// While a helper runs, and for a minute (five after a restart) after a request, follow it more closely.
 setInterval(() => {
   if (state.token && state.view === 'system' && !document.hidden && !state.busy && !state.systemConfirm
     && (systemRunning(state.system) || Date.now() < state.systemFollowUntil)) void loadSystem();
