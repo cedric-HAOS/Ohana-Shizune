@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## [0.7.1] — 2026-12-23 — Connexion perdue
+
 - Connexion perdue : les dernières données restent affichées sous un bandeau qui donne leur date, au lieu d'être remplacées par « Connexion indisponible ». Une réponse qui échoue à partir aussi est signalée sans masquer l'écran.
 - Les dates sont toujours affichées à l'heure de Paris, même si l'iPhone est réglé sur un autre fuseau.
 - Documentation : Shizune peut être servie en HTTPS par Vision ; l'iPhone est alors à associer de nouveau.
