@@ -20,7 +20,8 @@ un autre port et conserver `--bind 127.0.0.1`.
 - `health-healthy.png`, `health-degraded.png`, `health-critical.png` : icônes
   d’état de Konoha, reprises de Vision et réduites à 144 px ;
 - `manifest.webmanifest` : installation comme application ;
-- `sw.js` : cache des ressources statiques ;
+- `sw.js` : cache des ressources statiques ; une nouvelle version remplace l’ancienne
+  dès qu’elle est téléchargée et s’affiche à l’ouverture ou au rechargement suivant ;
 - `icon.svg` : symbole officiel Ohana ;
 - `apple-touch-icon.png` : icône de l’écran d’accueil de l’iPhone, qui n’accepte pas
   le SVG ; `icon-192.png` et `icon-512.png` : icônes du manifeste ;

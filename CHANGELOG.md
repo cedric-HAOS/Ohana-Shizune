@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Mise à jour de Shizune : la nouvelle version s'affiche au rechargement suivant. L'ancienne restait en place tant que tous les onglets de Shizune n'étaient pas fermés, même après plusieurs rechargements.
+
 ## [0.7.2] — 2026-12-23 — Icône sur l'écran d'accueil de l'iPhone
 
 - Icône sur l'écran d'accueil de l'iPhone : Shizune ne fournissait qu'un SVG, qu'iOS n'utilise pas. Elle déclare maintenant des images PNG. Une icône déjà ajoutée ne change pas : il faut l'ajouter de nouveau.
