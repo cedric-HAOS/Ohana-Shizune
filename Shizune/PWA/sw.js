@@ -1,4 +1,4 @@
-const CACHE = 'shizune-pwa-0.7.1';
+const CACHE = 'shizune-pwa-0.7.2';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './version.json', './icon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './tsunade.png', './health-healthy.png', './health-degraded.png', './health-critical.png'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))));

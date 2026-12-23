@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## [0.7.2] — 2026-12-23 — Icône sur l'écran d'accueil de l'iPhone
+
 - Icône sur l'écran d'accueil de l'iPhone : Shizune ne fournissait qu'un SVG, qu'iOS n'utilise pas. Elle déclare maintenant des images PNG. Une icône déjà ajoutée ne change pas : il faut l'ajouter de nouveau.
 
 ## [0.7.1] — 2026-12-23 — Connexion perdue
