@@ -33,6 +33,7 @@ h1 { margin: 0; font-size: clamp(1.65rem, 6vw, 2.2rem); letter-spacing: -.04em; 
 .incident-conclusion { border-top: 1px solid #e1e6eb; padding-top: 16px; margin-top: 18px; }
 .incident-conclusion p + p { margin-top: 10px; }
 .vision-link { display: inline-block; color: #1766bc; margin-top: 20px; }
+.sync-warning { margin-bottom: 14px; padding: 14px; border: 1px solid #ecd9a8; border-radius: 8px; background: #fff9e8; color: #6b4e00; }.sync-warning p { margin: 0; color: inherit; }.sync-warning .inline-secondary { margin-top: 10px; }
 .diagnosis-notice { padding: 14px; background: #eef5fd; border-radius: 8px; color: #194b80; }
 .request-actions button, .inline-secondary { min-height: 44px; }
 @media (min-width: 700px) { .app-shell { padding-top: 46px; }.bottom-nav { position: sticky; margin: 0 -18px; } }

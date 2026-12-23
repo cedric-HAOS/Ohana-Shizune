@@ -5,7 +5,7 @@ const DEVICE_ID_KEY = 'ohana-shizune-device-id';
 
 const state = {
   view: 'home', deviceId: null, token: null, pairing: null,
-  summary: null, requests: [], recent: [], activity: [], loading: true, error: null,
+  summary: null, requests: [], recent: [], activity: [], loading: true, error: null, syncError: null,
   incidentId: null, notice: null, busy: false, lastSyncAt: null,
   system: null, systemError: null, systemConfirm: false, systemFollowUntil: 0,
 };
@@ -85,7 +85,7 @@ const apiRequest = async (path, { method = 'GET', body, authenticated = true } =
   }
   const response = await fetch(`${API_ROOT}${path}`, {
     method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store',
-  });
+  }).catch(() => { throw new Error('Vision ne répond pas. Vérifiez le Wi-Fi ou WireGuard.'); });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && authenticated) {
@@ -102,7 +102,7 @@ const formatDate = value => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris',
   }).format(date);
 };
 
@@ -321,8 +321,10 @@ const profile = () => {
 
 const render = () => {
   const app = document.querySelector('#app');
-  if (state.error) {
-    app.innerHTML = `<section class="section error"><h2 class="section-title">Connexion indisponible</h2><p>${escapeHtml(state.error)}</p><p class="hint">${state.lastSyncAt ? `Dernière synchronisation réussie : ${formatDate(state.lastSyncAt)}.` : 'Aucune synchronisation réussie depuis l’ouverture de Shizune.'}</p><button class="inline-primary" data-action="refresh">Réessayer</button></section>${state.view === 'profile' ? profile() : ''}`;
+  // Known data stays readable when a refresh fails: only a banner says how old it is.
+  const readable = state.token && state.summary;
+  if (state.error || (state.syncError && !readable)) {
+    app.innerHTML = `<section class="section error"><h2 class="section-title">Connexion indisponible</h2><p>${escapeHtml(state.error ?? state.syncError)}</p><p class="hint">${state.lastSyncAt ? `Dernière synchronisation réussie : ${formatDate(state.lastSyncAt)}.` : 'Aucune synchronisation réussie depuis l’ouverture de Shizune.'}</p><button class="inline-primary" data-action="refresh">Réessayer</button></section>${state.view === 'profile' ? profile() : ''}`;
     return;
   }
   if (state.loading) {
@@ -336,6 +338,7 @@ const render = () => {
   else if (state.view === 'activity') app.innerHTML = state.token ? `<section class="section"><h2 class="section-title">Activité récente</h2><div class="activity-list">${activityRows(state.activity)}</div></section>` : connectionRequired();
   else if (state.view === 'decisions') app.innerHTML = state.token ? `${state.requests.length ? state.requests.map(requestCard).join('') : '<section class="section decision"><h2 class="section-title">Aucune autorisation en attente</h2><p>Aucune action ne demande actuellement votre accord. Les incidents suivis restent accessibles dans l’essentiel.</p><button class="inline-secondary" data-action="home">Voir les incidents</button></section>'}${recentDecisions()}` : connectionRequired();
   else app.innerHTML = profile();
+  if (state.syncError) app.insertAdjacentHTML('afterbegin', `<section class="sync-warning" role="status"><p><strong>Connexion indisponible : données du ${formatDate(state.lastSyncAt)}.</strong><br>${escapeHtml(state.syncError)}</p><button class="inline-secondary" data-action="refresh">Réessayer</button></section>`);
   if (state.notice) app.insertAdjacentHTML('afterbegin', `<p class="diagnosis-notice" role="status">${escapeHtml(state.notice)}</p>`);
   document.querySelectorAll('.nav-item').forEach(item => {
     const selected = item.dataset.view === (['incident', 'incidents', 'system'].includes(state.view) ? 'home' : state.view);
@@ -359,13 +362,14 @@ const loadDashboard = async () => {
 };
 
 const refresh = async ({quiet = false} = {}) => {
-  state.loading = !quiet;
+  state.loading = !quiet && !state.summary;
   state.error = null;
   if (!quiet) render();
   try {
     await loadDashboard();
+    state.syncError = null;
   } catch (error) {
-    state.error = error.message;
+    state.syncError = error.message;
   } finally {
     state.loading = false;
     render();
@@ -454,7 +458,7 @@ const respond = async button => {
     state.notice = CHOICE_SENT[button.dataset.choice] ?? 'Réponse envoyée à Tsunade.';
     await refresh();
   } catch (error) {
-    state.error = error.message;
+    state.notice = `Réponse non confirmée : ${error.message}`;
     render();
   } finally {
     state.busy = false;
@@ -518,6 +522,7 @@ document.querySelectorAll('.nav-item').forEach(button => button.addEventListener
   document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item === button));
   state.view = button.dataset.view;
   state.error = null;
+  if (!state.token) state.syncError = null;
   state.notice = null;
   render();
 }));
