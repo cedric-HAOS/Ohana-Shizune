@@ -77,12 +77,21 @@ confirmée, jamais de lui-même. Nécessite un Agent et une Vision qui publient
 `/api/shizune/system/updates` ; sans eux, l'écran dit que la lecture est
 impossible et le reste de Shizune fonctionne.
 
-## Déploiement futur
+## Déploiement
 
-Le déploiement retenu sert Vision et Shizune en HTTP, exclusivement sur le
-Wi-Fi domestique ou via WireGuard. Les réponses privées ne sont jamais ajoutées
-au cache hors ligne. Le service worker reste désactivé en HTTP conformément aux
-règles du navigateur.
+Vision sert Shizune sur le Wi-Fi domestique ou via WireGuard uniquement :
+
+- en HTTP, `http://ADRESSE:8000/shizune/`, tant que HTTPS n'est pas activé. Le
+  navigateur désactive alors le service worker ;
+- en HTTPS, `https://vision.ohana.lan:8443/shizune/`, après
+  `sudo ohana vision-access` sur INFRA-01 (décision de l'utilisateur du 23 décembre
+  2026). Le service worker s'active et l'application s'ouvre même sans réseau.
+
+Shizune n'a pas besoin du mot de passe de Vision : son jeton compagnon suffit. Au
+passage en HTTPS, l'adresse change et le jeton ne suit pas : installer l'autorité de
+Vision sur l'iPhone, ajouter la nouvelle adresse à l'écran d'accueil, associer
+l'iPhone de nouveau, puis révoquer l'ancien appareil dans Vision. Les réponses privées
+ne sont jamais ajoutées au cache hors ligne.
 
 ## Synchronisation AdGuard
 

@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Documentation : Shizune peut être servie en HTTPS par Vision ; l'iPhone est alors à associer de nouveau.
+
 ## [0.7.0] — 2026-12-13 — Mise à jour d'INFRA-01
 
 - Mise à jour d'INFRA-01 : le bouton « Redémarrer INFRA-01 » apparaît quand un redémarrage est requis. Il passe par une confirmation qui prévient que le redémarrage est immédiat, puis l'état est suivi 5 minutes. Le texte « Ohana ne redémarre jamais INFRA-01 » est remplacé : Ohana ne redémarre qu'à votre demande. Nécessite l'Agent, la Vision et l'Installer à jour.
