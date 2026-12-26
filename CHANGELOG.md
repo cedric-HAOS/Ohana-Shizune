@@ -2,6 +2,8 @@
 
 ## Non publié
 
+## [0.7.3] — 2026-12-26 — Mise à jour de Shizune
+
 - Mise à jour de Shizune : la nouvelle version s'affiche au rechargement suivant. L'ancienne restait en place tant que tous les onglets de Shizune n'étaient pas fermés, même après plusieurs rechargements.
 
 ## [0.7.2] — 2026-12-23 — Icône sur l'écran d'accueil de l'iPhone

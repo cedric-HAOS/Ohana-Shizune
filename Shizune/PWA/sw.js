@@ -1,4 +1,4 @@
-const CACHE = 'shizune-pwa-0.7.2';
+const CACHE = 'shizune-pwa-0.7.3';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './version.json', './icon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './tsunade.png', './health-healthy.png', './health-degraded.png', './health-critical.png'];
 // Without skipWaiting, the previous version kept answering until every Shizune tab
 // was closed: reloading the page never showed the update.
